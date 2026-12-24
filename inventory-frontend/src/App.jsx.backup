@@ -1,0 +1,249 @@
+import { useState } from "react";
+import { Routes, Route, Navigate, Link, useNavigate } from "react-router-dom";
+
+import Dashboard from "./pages/Dashboard";
+import Materials from "./pages/Materials";
+import Sites from "./pages/Sites";
+import MaterialUsage from "./pages/MaterialUsage";
+import MoBills from "./pages/MoBills";
+import MoBillItems from "./pages/MoBillItems";
+import Users from "./pages/Users";
+
+
+function Login({ onLogin }) {
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const sendOTP = async () => {
+    if (phone.length !== 10 || !/^\d+$/.test(phone)) {
+      setMessage("Please enter a valid 10-digit mobile number");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        "http://localhost:8000/auth/send-otp",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ phone }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Failed to send OTP");
+      }
+
+      setOtpSent(true);
+      setMessage("OTP sent successfully!");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  const verifyOTP = async () => {
+    if (otp.length !== 6 || !/^\d+$/.test(otp)) {
+      setMessage("Please enter the 6-digit OTP");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        "http://localhost:8000/auth/verify-otp",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            phone,
+            otp,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Invalid OTP");
+      }
+
+      onLogin();
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  return (
+    <div className="login-container">
+      <div className="login-box">
+
+        <h1>Lokraj Electrical</h1>
+
+        <p>
+          Login with your mobile number
+        </p>
+
+        {!otpSent ? (
+          <>
+            <label>Mobile Number</label>
+
+            <input
+              type="tel"
+              placeholder="Enter 10-digit mobile number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              maxLength="10"
+            />
+
+            <button
+              onClick={sendOTP}
+              disabled={loading}
+            >
+              {loading ? "Sending..." : "Send OTP"}
+            </button>
+          </>
+        ) : (
+          <>
+            <p>
+              OTP sent to <strong>+91 {phone}</strong>
+            </p>
+
+            <label>Enter OTP</label>
+
+            <input
+              type="text"
+              placeholder="Enter 6-digit OTP"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              maxLength="6"
+            />
+
+            <button
+              onClick={verifyOTP}
+              disabled={loading}
+            >
+              {loading ? "Verifying..." : "Verify OTP"}
+            </button>
+
+            <button
+              className="back-button"
+              onClick={() => {
+                setOtpSent(false);
+                setOtp("");
+                setMessage("");
+              }}
+            >
+              Change Number
+            </button>
+          </>
+        )}
+
+        {message && (
+          <div className="login-message">
+            {message}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+
+/* =========================
+   PROTECTED APP
+========================= */
+
+function ProtectedApp({ onLogout }) {
+  return (
+    <div>
+
+      <nav
+        style={{
+          padding: "15px 25px",
+          borderBottom: "1px solid #ddd",
+          display: "flex",
+          justifyContent: "space-between",
+          background: "white",
+        }}
+      >
+
+        <strong>Lokraj Electrical</strong>
+
+        <button onClick={onLogout}>
+          Logout
+        </button>
+
+      </nav>
+
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/materials" element={<Materials />} />
+        <Route path="/sites" element={<Sites />} />
+        <Route path="/material-usage" element={<MaterialUsage />} />
+        <Route path="/mo-bills" element={<MoBills />} />
+        <Route path="/mo-bills/:billId/items" element={<MoBillItems />} />
+        <Route path="/users" element={<Users />} />
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+      </Routes>
+
+    </div>
+  );
+}
+
+
+/* =========================
+   MAIN APP
+========================= */
+
+function App() {
+
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  if (!loggedIn) {
+    return (
+      <Routes>
+        <Route
+          path="*"
+          element={
+            <Login
+              onLogin={() => setLoggedIn(true)}
+            />
+          }
+        />
+      </Routes>
+    );
+  }
+
+  return (
+    <ProtectedApp
+      onLogout={() => setLoggedIn(false)}
+    />
+  );
+}
+
+export default App;
