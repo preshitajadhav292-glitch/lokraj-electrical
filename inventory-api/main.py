@@ -778,11 +778,9 @@ VALUES (:name, :role, :phone)
                 RETURNING *
             """),
             {
-                {
-    "name": user.name,
-    "role": user.role,
-    "phone": user.phone
-}
+                "name": user.name,
+                "role": user.role,
+                "phone": user.phone
             }
         )
 
