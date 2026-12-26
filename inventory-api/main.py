@@ -972,10 +972,11 @@ def verify_msg91_token(data: MSG91VerifyRequest):
             detail="MSG91 AuthKey is not configured on the server"
         )
 
-    if not data.access_token and not data.phone:
+    # The phone number must come from MSG91, never from the client
+    if not data.access_token:
         raise HTTPException(
             status_code=400,
-            detail="MSG91 access token or phone number is required"
+            detail="MSG91 access token is required"
         )
 
     result = {}
@@ -1035,10 +1036,6 @@ def verify_msg91_token(data: MSG91VerifyRequest):
             or result.get("mobile")
             or result.get("phone")
         )
-
-    # Fallback to phone sent by client if client successfully verified OTP via widget
-    if not verified_identifier and data.phone:
-        verified_identifier = data.phone
 
     if not verified_identifier:
         error_msg = result.get("message") if isinstance(result, dict) else None
