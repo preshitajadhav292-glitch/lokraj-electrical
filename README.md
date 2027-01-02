@@ -50,6 +50,12 @@ docker compose up -d
 psql -h localhost -U preshita -d inventory_db -f inventory-api/schema.sql
 ```
 
+Then add the first user. Login only works for a registered mobile number, so a new database needs one. Replace the name and number with yours:
+
+```bash
+psql -h localhost -U preshita -d inventory_db -c "INSERT INTO users (name, role, phone) VALUES ('Your Name', 'admin', '9999999999');"
+```
+
 **3. Start the API**
 
 ```bash
@@ -68,7 +74,7 @@ Open http://localhost:8000/docs to try every endpoint in the browser.
 ```bash
 cd inventory-frontend
 npm install
-cp .env.example .env
+cp .env.example .env         # set VITE_MSG91_WIDGET_ID and VITE_MSG91_TOKEN_AUTH
 npm run dev
 ```
 
